@@ -12,8 +12,9 @@ This project focuses on building a machine learning pipeline to classify America
 
 The project heavily emphasizes efficiency, exploring dimensionality reduction techniques to create a lightweight model suitable for real-time or edge-device deployment without sacrificing predictive power.
 
+> 🌐 **Live demo (runs in your browser):** **https://imabril.github.io/Sign-Language-Classifier/** — no install required; the whole app runs client-side via [stlite](https://github.com/whitphx/stlite) (WebAssembly).
 > 🔎 **Technical review:** see [`ANALYSIS.md`](ANALYSIS.md) for a critical write-up of the pipeline — including a **data-leakage** finding, engineering fixes, and a scalability roadmap.
-> 🖥️ **Interactive demo:** run `streamlit run app.py` to test the classifier on dataset samples or your own images (see [Web Demo](#-web-demo)).
+> 🖥️ **Run locally:** `streamlit run app.py` to test the classifier on dataset samples or your own images (see [Web Demo](#-web-demo)).
 
 ### 📊 Dataset Download Instructions
 
@@ -51,7 +52,10 @@ Due to storage limits and best practices, the dataset is not included in this re
 │   ├── train_final_model.py
 │   └── predict_test.py
 ├── tests/               # Pytest suite
-├── .github/workflows/   # GitHub Actions CI (ruff + pytest)
+├── web/                 # stlite (in-browser) app source for GitHub Pages
+│   ├── index.html
+│   └── streamlit_app.py
+├── .github/workflows/   # CI (ruff + pytest) and Pages deploy
 ├── environment.yml      # Conda environment file
 └── requirements.txt     # Pip requirements file
 
@@ -124,7 +128,21 @@ streamlit run app.py
 - **Dataset sample tab:** pick any of the 24 letters and see the prediction + top-5 confidence bars. Sample images are bundled in `assets/samples/`, so the demo works out of the box.
 - **Upload tab:** upload your own image; it is converted to grayscale, autocontrasted and resized to 28×28 before classification. Note that real-world photos differ from the training distribution, so accuracy on arbitrary images is lower (see [`ANALYSIS.md`](ANALYSIS.md)).
 
-Deployable for free on [Streamlit Community Cloud](https://streamlit.io/cloud) or [Hugging Face Spaces](https://huggingface.co/spaces).
+#### 🌐 Live on GitHub Pages (no server, no install)
+
+The same app is deployed to **GitHub Pages** at **https://imabril.github.io/Sign-Language-Classifier/**. GitHub Pages only serves static files, so the app runs **entirely in the browser** via [stlite](https://github.com/whitphx/stlite) (Streamlit compiled to WebAssembly/Pyodide). The trained pipeline is exported to plain NumPy weights (`scripts/export_model.py`), so the browser needs no scikit-learn.
+
+Build and preview the static site locally:
+
+```bash
+python -m scripts.build_web _site      # assembles _site/ (HTML + weights + samples)
+python -m http.server -d _site 8000    # open http://localhost:8000
+```
+
+Deployment is automated by `.github/workflows/deploy-pages.yml` on every push to `main`.
+**One-time setup:** in the repository, go to *Settings → Pages → Build and deployment → Source: **GitHub Actions***.
+
+> Alternative hosting (real server, faster first load): [Streamlit Community Cloud](https://streamlit.io/cloud) or [Hugging Face Spaces](https://huggingface.co/spaces) pointing at `app.py`.
 
 ### 🧪 Testing
 
@@ -146,8 +164,9 @@ Este proyecto se centra en la construcción de un pipeline de Machine Learning p
 
 El proyecto pone un fuerte énfasis en la eficiencia operativa, explorando técnicas de reducción de dimensionalidad para crear un modelo ligero, ideal para implementaciones en tiempo real o en dispositivos de bajos recursos, sin sacrificar la capacidad predictiva.
 
+> 🌐 **Demo en vivo (corre en tu navegador):** **https://imabril.github.io/Sign-Language-Classifier/** — sin instalar nada; la app corre 100% en el cliente vía [stlite](https://github.com/whitphx/stlite) (WebAssembly).
 > 🔎 **Revisión técnica:** consulta [`ANALYSIS.md`](ANALYSIS.md) para un análisis crítico del pipeline — incluye un hallazgo de **fuga de datos**, correcciones de ingeniería y una hoja de ruta de escalabilidad.
-> 🖥️ **Demo interactiva:** ejecuta `streamlit run app.py` para probar el clasificador con muestras del dataset o tus propias imágenes (ver [Demo Web](#-demo-web)).
+> 🖥️ **Ejecutar localmente:** `streamlit run app.py` para probar el clasificador con muestras del dataset o tus propias imágenes (ver [Demo Web](#-demo-web)).
 
 ### 📊 Instrucciones para Descargar los Datos
 
@@ -185,7 +204,10 @@ Debido a límites de almacenamiento y buenas prácticas, el conjunto de datos no
 │   ├── train_final_model.py
 │   └── predict_test.py
 ├── tests/               # Suite de Pytest
-├── .github/workflows/   # CI de GitHub Actions (ruff + pytest)
+├── web/                 # Código de la app stlite (en el navegador) para Pages
+│   ├── index.html
+│   └── streamlit_app.py
+├── .github/workflows/   # CI (ruff + pytest) y despliegue a Pages
 ├── environment.yml      # Archivo de entorno Conda
 └── requirements.txt     # Archivo de dependencias Pip
 
@@ -258,7 +280,21 @@ streamlit run app.py
 - **Pestaña de muestras:** elige cualquiera de las 24 letras y ve la predicción + barras de confianza (top-5). Las imágenes de ejemplo vienen incluidas en `assets/samples/`, así que la demo funciona sin descargar nada.
 - **Pestaña de subida:** sube tu propia imagen; se convierte a escala de grises, se le aplica autocontraste y se redimensiona a 28×28 antes de clasificar. Ten en cuenta que las fotos reales difieren de la distribución de entrenamiento, por lo que la precisión sobre imágenes arbitrarias es menor (ver [`ANALYSIS.md`](ANALYSIS.md)).
 
-Desplegable gratis en [Streamlit Community Cloud](https://streamlit.io/cloud) o [Hugging Face Spaces](https://huggingface.co/spaces).
+#### 🌐 En vivo en GitHub Pages (sin servidor, sin instalar)
+
+La misma app está desplegada en **GitHub Pages** en **https://imabril.github.io/Sign-Language-Classifier/**. Como GitHub Pages solo sirve ficheros estáticos, la app corre **enteramente en el navegador** mediante [stlite](https://github.com/whitphx/stlite) (Streamlit compilado a WebAssembly/Pyodide). El pipeline entrenado se exporta a pesos NumPy (`scripts/export_model.py`), así que el navegador no necesita scikit-learn.
+
+Construir y previsualizar el sitio estático en local:
+
+```bash
+python -m scripts.build_web _site      # ensambla _site/ (HTML + pesos + muestras)
+python -m http.server -d _site 8000    # abre http://localhost:8000
+```
+
+El despliegue está automatizado por `.github/workflows/deploy-pages.yml` en cada push a `main`.
+**Configuración única:** en el repositorio, ve a *Settings → Pages → Build and deployment → Source: **GitHub Actions***.
+
+> Hosting alternativo (servidor real, primera carga más rápida): [Streamlit Community Cloud](https://streamlit.io/cloud) o [Hugging Face Spaces](https://huggingface.co/spaces) apuntando a `app.py`.
 
 ### 🧪 Testing
 

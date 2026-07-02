@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign Language MNIST Classifier — Live Demo</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@stlite/browser@0.85.1/build/stlite.css"
+    />
+    <style>
+      html, body { margin: 0; height: 100%; background: #0e1117; color: #fafafa;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      #splash { position: fixed; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; text-align: center; gap: 1rem;
+        padding: 1.5rem; z-index: 9999; transition: opacity .4s ease; }
+      #splash h1 { font-size: 1.4rem; margin: 0; }
+      #splash p { max-width: 32rem; color: #a3a8b4; line-height: 1.5; margin: 0; }
+      .spinner { width: 42px; height: 42px; border: 4px solid #2a2f3a;
+        border-top-color: #4c6fff; border-radius: 50%; animation: spin 1s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      #root:not(:empty) + #splash { opacity: 0; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="splash">
+      <div class="spinner"></div>
+      <h1>🤟 Loading the classifier…</h1>
+      <p>
+        This demo runs a real Streamlit app <strong>entirely in your browser</strong>
+        via stlite (WebAssembly). The first load downloads the Python runtime, so it
+        can take 20–40&nbsp;seconds. Subsequent visits are cached and much faster.
+      </p>
+    </div>
+
+    <script type="module">
+      import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@0.85.1/build/stlite.js";
+
+      const pyFiles = [
+        "streamlit_app.py",
+        "src/__init__.py",
+        "src/config.py",
+        "src/image_utils.py",
+        "src/webmodel.py",
+      ];
+
+      async function main() {
+        const files = {};
+        for (const f of pyFiles) files[f] = { url: "./" + f };
+        files["model.npz"] = { url: "./model.npz" };
+
+        // Sample images are listed in a manifest generated at build time.
+        const samples = await (await fetch("./samples/manifest.json")).json();
+        for (const name of samples) {
+          files["samples/" + name] = { url: "./samples/" + name };
+        }
+
+        mount(
+          {
+            entrypoint: "streamlit_app.py",
+            requirements: ["numpy", "Pillow"],
+            streamlitConfig: { "client.toolbarMode": "viewer" },
+            files,
+          },
+          document.getElementById("root"),
+        );
+
+        // Fade the splash once Streamlit has rendered something.
+        const root = document.getElementById("root");
+        const splash = document.getElementById("splash");
+        const obs = new MutationObserver(() => {
+          if (root.childElementCount > 0) {
+            splash.style.opacity = "0";
+            splash.style.pointerEvents = "none";
+            setTimeout(() => splash.remove(), 600);
+            obs.disconnect();
+          }
+        });
+        obs.observe(root, { childList: true, subtree: true });
+      }
+
+      main();
+    </script>
+  </body>
+</html>
