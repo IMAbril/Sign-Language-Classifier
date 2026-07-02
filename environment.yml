@@ -2,12 +2,16 @@ name: signlang
 channels:
   - conda-forge
 dependencies:
-  - python=3.10
-  - numpy
-  - pandas
-  - scikit-learn
-  - matplotlib
-  - seaborn
-  - joblib
+  - python=3.11
+  - numpy>=2.2
+  - pandas>=2.3
+  - scikit-learn=1.7.2
+  - matplotlib>=3.10
+  - seaborn>=0.13
+  - joblib>=1.5
+  - pillow>=11.0
   - pip
-
+  - pip:
+      - streamlit>=1.40.0
+      - pytest>=8.3.0
+      - ruff>=0.8.0

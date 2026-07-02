@@ -12,11 +12,14 @@ This project focuses on building a machine learning pipeline to classify America
 
 The project heavily emphasizes efficiency, exploring dimensionality reduction techniques to create a lightweight model suitable for real-time or edge-device deployment without sacrificing predictive power.
 
+> 🔎 **Technical review:** see [`ANALYSIS.md`](ANALYSIS.md) for a critical write-up of the pipeline — including a **data-leakage** finding, engineering fixes, and a scalability roadmap.
+> 🖥️ **Interactive demo:** run `streamlit run app.py` to test the classifier on dataset samples or your own images (see [Web Demo](#-web-demo)).
+
 ### 📊 Dataset Download Instructions
 
 Due to storage limits and best practices, the dataset is not included in this repository. To run this project, you must download the data manually:
 
-1. Visit the [Sign Language MNIST dataset on Kaggle](https://www.google.com/search?q=https://www.kaggle.com/datasets/datamunge/sign-language-mnist).
+1. Visit the [Sign Language MNIST dataset on Kaggle](https://www.kaggle.com/datasets/datamunge/sign-language-mnist).
 2. Download the archive and extract it.
 3. Place the following files into the `input/` directory of this project:
 * `sign_mnist_train.csv`
@@ -28,19 +31,27 @@ Due to storage limits and best practices, the dataset is not included in this re
 
 ```text
 .
+├── app.py               # Interactive Streamlit web demo
+├── ANALYSIS.md          # Technical review + roadmap (data leakage, fixes)
+├── assets/samples/      # Bundled sample images (one per letter) for the demo
 ├── input/               # Raw data goes here (gitignored)
 ├── models/              # Serialized trained models (.bin)
 ├── notebooks/           # Jupyter notebooks with detailed analysis
 │   ├── 01_EDA.ipynb
 │   ├── 02_model-selection.ipynb
 │   └── 03_evaluation-and-report.ipynb
-├── report/              # Output predictions 
-├── src/                 # Python source code for training and prediction
-│   ├── config.py
-│   ├── create_folds.py  # Stratified K-Fold generator
+├── report/              # Output predictions
+├── scripts/             # Helper scripts (e.g. generate_samples.py)
+├── src/                 # Python source code
+│   ├── config.py        # Paths, label mapping, hyperparameters
+│   ├── create_folds.py  # Stratified K-Fold generator (+ leakage notes)
+│   ├── inference.py     # Shared load/transform/predict layer (CLI + web)
+│   ├── image_utils.py   # Image preprocessing for uploads
 │   ├── train.py         # Cross-validation training script
 │   ├── train_final_model.py
 │   └── predict_test.py
+├── tests/               # Pytest suite
+├── .github/workflows/   # GitHub Actions CI (ruff + pytest)
 ├── environment.yml      # Conda environment file
 └── requirements.txt     # Pip requirements file
 
@@ -55,11 +66,12 @@ Due to storage limits and best practices, the dataset is not included in this re
 
 2. **Model Selection:**
 * Evaluated 5 baseline and non-linear models (Logistic Regression, k-NN, SVM, Random Forest, MLP) using Stratified 5-Fold Cross-Validation.
-* **Selected Model:** Multi-Layer Perceptron (MLP) with a hidden layer of `(128,)`. It achieved a perfect 1.0 F1-score during cross-validation while maintaining an extremely small memory footprint (~0.48 MB) and high inference speed (<0.2 ms per sample).
+* **Selected Model:** Multi-Layer Perceptron (MLP) with a hidden layer of `(128,)`, with an extremely small memory footprint (~0.48 MB) and high inference speed (<0.2 ms per sample).
+* ⚠️ **Honest metric:** the near-perfect cross-validation score is **inflated by data leakage** (the dataset is built from augmented near-duplicates split across folds). The trustworthy figure is the hold-out test score below. See [`ANALYSIS.md`](ANALYSIS.md).
 
 
 3. **Final Evaluation:**
-* Evaluated on an unseen hold-out test set, the final pipeline (Scaler + PCA + MLP) achieved an **Average Macro F1-Score of 0.80**.
+* Evaluated on an unseen hold-out test set, the final pipeline (Scaler + PCA + MLP) achieved an **Average Macro F1-Score of 0.80** (accuracy 0.82) — this is the project's headline metric.
 * Error analysis revealed that the model struggles primarily with highly similar morphological gestures compressed into the latent space (e.g., K vs U, T vs X).
 
 
@@ -101,6 +113,29 @@ python -m src.predict_test --model_path models/final_mlp_n35.bin
 
 ```
 
+### 🖥️ Web Demo
+
+An interactive [Streamlit](https://streamlit.io/) app lets you test the classifier without any dataset:
+
+```bash
+streamlit run app.py
+```
+
+- **Dataset sample tab:** pick any of the 24 letters and see the prediction + top-5 confidence bars. Sample images are bundled in `assets/samples/`, so the demo works out of the box.
+- **Upload tab:** upload your own image; it is converted to grayscale, autocontrasted and resized to 28×28 before classification. Note that real-world photos differ from the training distribution, so accuracy on arbitrary images is lower (see [`ANALYSIS.md`](ANALYSIS.md)).
+
+Deployable for free on [Streamlit Community Cloud](https://streamlit.io/cloud) or [Hugging Face Spaces](https://huggingface.co/spaces).
+
+### 🧪 Testing
+
+```bash
+pip install -r requirements.txt
+pytest          # 37 unit tests (use only the committed model + bundled samples)
+ruff check .    # lint
+```
+
+CI runs `ruff` + `pytest` on every push via GitHub Actions (`.github/workflows/ci.yml`).
+
 ---
 
 ## Versión en Español
@@ -111,11 +146,14 @@ Este proyecto se centra en la construcción de un pipeline de Machine Learning p
 
 El proyecto pone un fuerte énfasis en la eficiencia operativa, explorando técnicas de reducción de dimensionalidad para crear un modelo ligero, ideal para implementaciones en tiempo real o en dispositivos de bajos recursos, sin sacrificar la capacidad predictiva.
 
+> 🔎 **Revisión técnica:** consulta [`ANALYSIS.md`](ANALYSIS.md) para un análisis crítico del pipeline — incluye un hallazgo de **fuga de datos**, correcciones de ingeniería y una hoja de ruta de escalabilidad.
+> 🖥️ **Demo interactiva:** ejecuta `streamlit run app.py` para probar el clasificador con muestras del dataset o tus propias imágenes (ver [Demo Web](#-demo-web)).
+
 ### 📊 Instrucciones para Descargar los Datos
 
 Debido a límites de almacenamiento y buenas prácticas, el conjunto de datos no está incluido en este repositorio. Para ejecutar este proyecto, debes descargar los datos manualmente:
 
-1. Visita el [dataset Sign Language MNIST en Kaggle](https://www.google.com/search?q=https://www.kaggle.com/datasets/datamunge/sign-language-mnist).
+1. Visita el [dataset Sign Language MNIST en Kaggle](https://www.kaggle.com/datasets/datamunge/sign-language-mnist).
 2. Descarga el archivo y extráelo.
 3. Ubica los siguientes archivos dentro de la carpeta `input/` de este proyecto:
 * `sign_mnist_train.csv`
@@ -127,6 +165,9 @@ Debido a límites de almacenamiento y buenas prácticas, el conjunto de datos no
 
 ```text
 .
+├── app.py               # Demo web interactiva (Streamlit)
+├── ANALYSIS.md          # Revisión técnica + roadmap (fuga de datos, correcciones)
+├── assets/samples/      # Imágenes de ejemplo (una por letra) para la demo
 ├── input/               # Datos crudos (ignorado en git)
 ├── models/              # Modelos entrenados serializados (.bin)
 ├── notebooks/           # Notebooks de Jupyter con análisis detallado
@@ -134,12 +175,17 @@ Debido a límites de almacenamiento y buenas prácticas, el conjunto de datos no
 │   ├── 02_model-selection.ipynb
 │   └── 03_evaluation-and-report.ipynb
 ├── report/              # Predicciones de salida
+├── scripts/             # Scripts auxiliares (p. ej. generate_samples.py)
 ├── src/                 # Código fuente en Python
-│   ├── config.py
-│   ├── create_folds.py  # Generador de particiones Stratified K-Fold
+│   ├── config.py        # Rutas, mapeo de etiquetas, hiperparámetros
+│   ├── create_folds.py  # Generador Stratified K-Fold (+ notas de fuga)
+│   ├── inference.py     # Capa compartida load/transform/predict (CLI + web)
+│   ├── image_utils.py   # Preprocesado de imágenes para subidas
 │   ├── train.py         # Script de entrenamiento para validación cruzada
 │   ├── train_final_model.py
 │   └── predict_test.py
+├── tests/               # Suite de Pytest
+├── .github/workflows/   # CI de GitHub Actions (ruff + pytest)
 ├── environment.yml      # Archivo de entorno Conda
 └── requirements.txt     # Archivo de dependencias Pip
 
@@ -154,11 +200,12 @@ Debido a límites de almacenamiento y buenas prácticas, el conjunto de datos no
 
 2. **Selección de Modelo:**
 * Se evaluaron 5 arquitecturas (Regresión Logística, k-NN, SVM, Random Forest, MLP) usando Stratified 5-Fold Cross-Validation.
-* **Modelo Seleccionado:** Perceptrón Multicapa (MLP) con una capa oculta de `(128,)`. Alcanzó un F1-Score perfecto de 1.0 en validación, manteniendo una huella de memoria extremadamente baja (~0.48 MB) y alta velocidad de inferencia (<0.2 ms por muestra).
+* **Modelo Seleccionado:** Perceptrón Multicapa (MLP) con una capa oculta de `(128,)`, con una huella de memoria extremadamente baja (~0.48 MB) y alta velocidad de inferencia (<0.2 ms por muestra).
+* ⚠️ **Métrica honesta:** el F1 casi perfecto en validación cruzada está **inflado por fuga de datos** (el dataset se genera con cuasi-duplicados aumentados repartidos entre folds). La cifra fiable es el resultado en test que aparece abajo. Ver [`ANALYSIS.md`](ANALYSIS.md).
 
 
 3. **Evaluación Final:**
-* Al evaluarse en el conjunto de prueba nunca visto (Hold-out), el pipeline final (Scaler + PCA + MLP) logró un **F1-Score Macro Promedio de 0.80**.
+* Al evaluarse en el conjunto de prueba nunca visto (Hold-out), el pipeline final (Scaler + PCA + MLP) logró un **F1-Score Macro Promedio de 0.80** (accuracy 0.82) — esta es la métrica principal del proyecto.
 * El análisis de errores reveló confusiones en gestos con morfologías muy similares que se solapan en el espacio latente (ej. K vs U, T vs X).
 
 
@@ -199,5 +246,28 @@ python -m src.train_final_model --model mlp
 python -m src.predict_test --model_path models/final_mlp_n35.bin
 
 ```
+
+### 🖥️ Demo Web
+
+Una app interactiva de [Streamlit](https://streamlit.io/) permite probar el clasificador sin necesidad del dataset:
+
+```bash
+streamlit run app.py
+```
+
+- **Pestaña de muestras:** elige cualquiera de las 24 letras y ve la predicción + barras de confianza (top-5). Las imágenes de ejemplo vienen incluidas en `assets/samples/`, así que la demo funciona sin descargar nada.
+- **Pestaña de subida:** sube tu propia imagen; se convierte a escala de grises, se le aplica autocontraste y se redimensiona a 28×28 antes de clasificar. Ten en cuenta que las fotos reales difieren de la distribución de entrenamiento, por lo que la precisión sobre imágenes arbitrarias es menor (ver [`ANALYSIS.md`](ANALYSIS.md)).
+
+Desplegable gratis en [Streamlit Community Cloud](https://streamlit.io/cloud) o [Hugging Face Spaces](https://huggingface.co/spaces).
+
+### 🧪 Testing
+
+```bash
+pip install -r requirements.txt
+pytest          # 37 tests unitarios (usan solo el modelo commiteado + muestras incluidas)
+ruff check .    # linting
+```
+
+CI ejecuta `ruff` + `pytest` en cada push mediante GitHub Actions (`.github/workflows/ci.yml`).
 
 

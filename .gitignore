@@ -42,7 +42,7 @@ models/*
 # =========================
 # Large datasets 
 # =========================
- input/*.csv
+input/*.csv
 
 # =========================
 # Python build

@@ -1,6 +1,15 @@
+# Core / modelling
 joblib>=1.5.3
 matplotlib>=3.10.8
 numpy>=2.2.6
 pandas>=2.3.3
-scikit-learn>=1.7.2
+scikit-learn==1.7.2  # pinned: the committed model (final_mlp_n35.bin) was serialized with 1.7.2
 seaborn>=0.13.2
+
+# Web app
+streamlit>=1.40.0
+Pillow>=11.0.0
+
+# Dev / CI
+pytest>=8.3.0
+ruff>=0.8.0
